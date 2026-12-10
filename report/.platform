@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Japan_Tourism"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "404a657b-7d36-45b0-8011-f0c20cb1c0de"
+  }
+}
