@@ -1,0 +1,6 @@
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
+*.abf
+*.pbix
+*.mp4
+__pycache__/
