@@ -58,14 +58,13 @@ screenshots/                  dashboard screenshots, before/after design change
 ## Screenshots
 | Page | |
 |---|---|
-| 1. Overview | ![](screenshots/page1_overview.png) |
-| 2. Markets and drivers (AI visuals) | ![](screenshots/page2_drivers.png) |
-| 3. News sentiment | ![](screenshots/page3_sentiment.png) |
-| Model view | ![](screenshots/model_view.png) |
+| 1. Overview | ![](screenshots/after.png) |
+| 2. Markets and drivers (AI visuals) | ![](screenshots/page2.png) |
+| 3. News sentiment | ![](screenshots/page3.png) |
 | Design change before / after | ![](screenshots/before.png) ![](screenshots/after.png) |
 
 ## Author
-_Mukagali_, group _..._ — all parts of the project (data, Power Query, model and DAX, dashboard, Python, GitHub, presentation).
+Yessenbay Mukagali — all parts of the project (data, Power Query, model and DAX, dashboard, Python, GitHub, presentation).
 
 ## Limitations
 - JNTO counts **arrivals by nationality**, not by country of residence; one person can arrive several times.
