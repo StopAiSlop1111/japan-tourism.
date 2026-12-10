@@ -1,0 +1,182 @@
+table FactArrivals
+	lineageTag: 4bec7ecb-7588-462e-9340-31a8138d7e15
+
+	measure 'Arrivals per month' = AVERAGEX ( VALUES ( DimDate[YearMonth] ), [Arrivals] )
+		lineageTag: 9dcae924-03d8-40d2-8f78-b8779bea69cc
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Arrivals YTD' = TOTALYTD ( [Arrivals], DimDate[Date] )
+		formatString: 0
+		lineageTag: e1f32068-80a8-4b06-96ab-a4f5dff42a36
+
+	measure 'Arrivals previous year' = CALCULATE ( [Arrivals], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+		formatString: 0
+		lineageTag: f3735379-7442-4c76-897a-e1b59467e4eb
+
+	measure 'Arrivals YoY %' = ```
+			
+			        VAR Prev = [Arrivals previous year]
+			        RETURN IF ( NOT ISBLANK ( Prev ), DIVIDE ( [Arrivals] - Prev, Prev ) )
+			```
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 2119ca33-cffa-41ca-a6c5-b9182b14394b
+
+	measure 'Arrivals same period 2019' = ```
+			
+			        CALCULATE ( [Arrivals], REMOVEFILTERS ( DimDate ), DimDate[Year] = 2019, VALUES ( DimDate[MonthNo] ) )
+			```
+		formatString: 0
+		lineageTag: 42173587-a3cb-4035-a6d4-fa6b6796bf87
+
+	measure 'Recovery vs 2019 %' = DIVIDE ( [Arrivals], [Arrivals same period 2019] )
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 13ac581d-293b-47a0-9648-7cfc7544d865
+
+	measure 'Market share %' = ```
+			
+			        DIVIDE ( [Arrivals], CALCULATE ( [Arrivals], REMOVEFILTERS ( DimMarket ) ) )
+			```
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 619a2a53-3e95-46c7-88ad-75388a73c4ba
+
+	measure 'Asia share %' = ```
+			
+			        DIVIDE ( CALCULATE ( [Arrivals], DimMarket[Region] = "Asia" ), CALCULATE ( [Arrivals], REMOVEFILTERS ( DimMarket ) ) )
+			```
+		formatString: 0.0
+		lineageTag: 6167ff02-e842-449e-9d88-498cebe4e4af
+
+	measure 'Market rank' = ```
+			
+			        IF ( HASONEVALUE ( DimMarket[Market] ), RANKX ( ALLSELECTED ( DimMarket[Market] ), [Arrivals], , DESC, DENSE ) )
+			```
+		formatString: 0
+		lineageTag: dba69ad0-cd39-4c63-8b78-ce023503ced3
+
+	measure 'Growth rank vs 2019' = ```
+			
+			        IF (
+			            HASONEVALUE ( DimMarket[Market] ) && [Arrivals same period 2019] >= 100000,
+			            RANKX (
+			                FILTER ( ALLSELECTED ( DimMarket[Market] ), [Arrivals same period 2019] >= 100000 ),
+			                [Recovery vs 2019 %], , DESC, DENSE
+			            )
+			        )
+			```
+		formatString: 0
+		lineageTag: 797fc8e6-f8b5-46a0-b576-7a2114e4996c
+
+	measure 'Title arrivals' = ```
+			
+			        VAR y = MAX ( DimDate[Year] )
+			        RETURN
+			            y & ": " & FORMAT ( CALCULATE ( [Arrivals], DimDate[Year] = y ) / 1000000, "0.0" ) & " million visitors, "
+			                & FORMAT ( CALCULATE ( [Recovery vs 2019 %], DimDate[Year] = y ), "0%" ) & " of the 2019 level"
+			```
+		lineageTag: 902fa1e3-6890-4c35-a1f8-cf12de9b2cf1
+
+	column Market
+		dataType: string
+		lineageTag: c7501efc-9c8d-44f2-9747-328efc2c46b6
+		summarizeBy: none
+		sourceColumn: Market
+
+		annotation SummarizationSetBy = Automatic
+
+	column Date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: f16ee736-14d4-4c81-b444-927b345d7e9b
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Arrivals
+		dataType: int64
+		formatString: 0
+		lineageTag: 9c360d4b-67c7-43eb-bfa7-13c838c0df32
+		summarizeBy: sum
+		sourceColumn: Arrivals
+
+		annotation SummarizationSetBy = Automatic
+
+	column Arrivals_2019_same_month
+		dataType: int64
+		formatString: 0
+		lineageTag: 658bb64d-d9a8-498b-85ec-281598a3303b
+		summarizeBy: sum
+		sourceColumn: Arrivals_2019_same_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column Vs2019
+		dataType: string
+		lineageTag: 6f1b0c98-ea82-4fd5-8ffc-73f3c3adb182
+		summarizeBy: none
+		sourceColumn: Vs2019
+
+		annotation SummarizationSetBy = Automatic
+
+	column JPY_per_USD
+		dataType: double
+		lineageTag: 12cf1916-7aa1-45fe-825f-e6e76b75055f
+		summarizeBy: sum
+		sourceColumn: JPY_per_USD
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition FactArrivals = m
+		mode: import
+		source =
+				// Query name: FactArrivals   (loaded - main fact table, 1 row per market per month)
+				let
+				    Leaves        = Table.SelectRows(JntoRaw, each [RowType] = "Market"),
+				    RegionTotals  = Table.SelectRows(JntoRaw, each [RowType] = "RegionTotal"),
+				
+				    // ---------- STEP 1 WRITTEN WITH AI HELP: residual "Other <Region>" ----------
+				    // In 2015 JNTO did not publish "Other Asia", "Other Europe", ... rows, so the listed countries
+				    // do not add up to the region total. We add the difference as "Other <Region>".
+				    // From 2016 the difference is 0, so no rows are added.
+				    LeafSums      = Table.Group(Leaves, {"Region", "Date"}, {{"ListedSum", each List.Sum([Arrivals]), type number}}),
+				    JoinedSums    = Table.NestedJoin(RegionTotals, {"Region", "Date"}, LeafSums, {"Region", "Date"}, "L", JoinKind.LeftOuter),
+				    ExpandedSums  = Table.ExpandTableColumn(JoinedSums, "L", {"ListedSum"}),
+				    AddedResidual = Table.AddColumn(ExpandedSums, "Residual",
+				                      each [Arrivals] - (if [ListedSum] = null then 0 else [ListedSum]), type number),
+				    NonZero       = Table.SelectRows(AddedResidual, each [Residual] <> 0),
+				    AddedOther    = Table.AddColumn(NonZero, "OtherMarket", each "Other " & [Region], type text),
+				    ResidualRows  = Table.RenameColumns(Table.SelectColumns(AddedOther, {"OtherMarket", "Date", "Residual"}),
+				                      {{"OtherMarket", "Market"}, {"Residual", "Arrivals"}}),
+				    LeafRows      = Table.SelectColumns(Leaves, {"Market", "Date", "Arrivals"}),
+				    Appended      = Table.Combine({LeafRows, ResidualRows}),
+				    Grouped       = Table.Group(Appended, {"Market", "Date"}, {{"Arrivals", each List.Sum([Arrivals]), type number}}),
+				    // ---------------------------------------------------------------------------
+				
+				    // ---------- STEP 2 WRITTEN WITH AI HELP: same month of 2019 (for the Key Influencers visual) ----------
+				    AddedMonthNo  = Table.AddColumn(Grouped, "MonthNo", each Date.Month([Date]), Int64.Type),
+				    Rows2019      = Table.SelectRows(AddedMonthNo, each Date.Year([Date]) = 2019),
+				    Joined2019    = Table.NestedJoin(AddedMonthNo, {"Market", "MonthNo"}, Rows2019, {"Market", "MonthNo"}, "Y2019", JoinKind.LeftOuter),
+				    Expanded2019  = Table.ExpandTableColumn(Joined2019, "Y2019", {"Arrivals"}, {"Arrivals_2019_same_month"}),
+				    AddedStatus   = Table.AddColumn(Expanded2019, "Vs2019", each
+				                      if Date.Year([Date]) < 2023 or [Arrivals_2019_same_month] = null or [Arrivals_2019_same_month] = 0 then null
+				                      else if [Arrivals] >= [Arrivals_2019_same_month] then "Above 2019" else "Below 2019", type text),
+				    // --------------------------------------------------------------------------------------------------------
+				
+				    // yen rate of the month as a column, so that AI visuals can use it as an explanatory factor
+				    JoinedFX      = Table.NestedJoin(AddedStatus, {"Date"}, FactFX, {"Date"}, "FX", JoinKind.LeftOuter),
+				    ExpandedFX    = Table.ExpandTableColumn(JoinedFX, "FX", {"JPY_per_USD"}),
+				    RemovedHelper = Table.RemoveColumns(ExpandedFX, {"MonthNo"}),
+				    SortedRows    = Table.Sort(RemovedHelper, {{"Date", Order.Ascending}, {"Market", Order.Ascending}}),
+				    ChangedTypes  = Table.TransformColumnTypes(SortedRows,
+				                      {{"Market", type text}, {"Date", type date}, {"Arrivals", Int64.Type},
+				                       {"Arrivals_2019_same_month", Int64.Type}, {"JPY_per_USD", type number}})
+				in
+				    ChangedTypes
+
+	annotation PBI_ResultType = Table
+

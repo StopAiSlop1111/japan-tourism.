@@ -1,0 +1,27 @@
+model Model
+	culture: ru-RU
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		fastCombine
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["ProjectFolder","FirstYear","LastYear","MarketMap","DimMarket","fnParseJntoSheet","JntoRaw","FactFX","FactArrivals","QA_TotalCheck","Headlines"]
+
+annotation PBI_ProTooling = ["DaxQueryView_Desktop","DevMode"]
+
+ref table DimMarket
+ref table FactFX
+ref table DateTableTemplate_3b3bf0d1-0465-4105-b68c-5851fe392516
+ref table FactArrivals
+ref table Headlines
+ref table LocalDateTable_89e853ba-6bbd-49c6-ae53-9d83dc571ff9
+ref table LocalDateTable_25f44ccb-947d-40ea-ab57-94528d0994d1
+ref table DimDate
+
+ref cultureInfo ru-RU
+

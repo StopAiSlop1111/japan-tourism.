@@ -1,0 +1,58 @@
+table FactFX
+	lineageTag: 9927f353-425e-4253-a2e3-11a8b4c408f7
+
+	measure 'Avg JPY per USD' = AVERAGE ( FactFX[JPY_per_USD] )
+		lineageTag: 94e56b3d-7323-43f6-bb15-a4b85feb921f
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Yen weaker vs 2019 %' = ```
+			
+			        DIVIDE ( [Avg JPY per USD], CALCULATE ( [Avg JPY per USD], REMOVEFILTERS ( DimDate ), DimDate[Year] = 2019 ) ) - 1
+			```
+		formatString: 0.0
+		lineageTag: 2a21beea-68ad-4188-bfba-148ed3919fff
+
+	column Date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 4b26b670-cd3f-4637-8143-7acb2dd7dca9
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column JPY_per_USD
+		dataType: double
+		lineageTag: d1ac2c01-4d68-46ee-89a3-752a3915436b
+		summarizeBy: sum
+		sourceColumn: JPY_per_USD
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition FactFX = m
+		mode: import
+		source =
+				// Query name: FactFX   (loaded - second fact table, 1 row per month)
+				// Source 2: FRED, Federal Reserve Bank of St. Louis - series EXJPUS
+				//   "Japanese Yen to U.S. Dollar Spot Exchange Rate", monthly average (Board of Governors, H.10 release).
+				//   Higher value = weaker yen = Japan is cheaper for foreign tourists.
+				// Offline alternative: Source = Csv.Document(File.Contents(ProjectFolder & "data\raw\fred_EXJPUS.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				let
+				    Source         = Csv.Document(Web.Contents("https://fred.stlouisfed.org/graph/fredgraph.csv?id=EXJPUS"),
+				                                  [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    PromotedHeaders= Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    RenamedColumns = Table.RenameColumns(PromotedHeaders, {{"observation_date", "Date"}, {"EXJPUS", "JPY_per_USD"}}),
+				    // FRED marks missing values with "." or an empty cell
+				    RemovedMissing = Table.SelectRows(RenamedColumns, each [JPY_per_USD] <> "" and [JPY_per_USD] <> "."),
+				    ChangedTypes   = Table.TransformColumnTypes(RemovedMissing, {{"Date", type date}, {"JPY_per_USD", type number}}, "en-US"),
+				    FilteredYears  = Table.SelectRows(ChangedTypes, each Date.Year([Date]) >= FirstYear and Date.Year([Date]) <= LastYear)
+				in
+				    FilteredYears
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,54 @@
+table DimMarket
+	lineageTag: e647f711-e096-480e-b311-421ed41822e0
+
+	column Market
+		dataType: string
+		lineageTag: 304d35d1-3837-4a1f-9cfc-55abc2e0bd45
+		summarizeBy: none
+		sourceColumn: Market
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: 5c727f9a-e3b7-4722-bc39-769e0ddf98ae
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column SortOrder
+		dataType: int64
+		formatString: 0
+		lineageTag: 5fccfc46-f1b3-4b98-bd0a-e0f863bfaeed
+		summarizeBy: none
+		sourceColumn: SortOrder
+
+		annotation SummarizationSetBy = Automatic
+
+	column MarketType
+		dataType: string
+		lineageTag: b67c506c-abf9-4a28-a1eb-0d7330f71986
+		summarizeBy: none
+		sourceColumn: MarketType
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimMarket = m
+		mode: import
+		source =
+				// Query name: DimMarket   (loaded - dimension table, 1 row per market)
+				let
+				    Source       = MarketMap,
+				    OnlyMarkets  = Table.SelectRows(Source, each [RowType] = "Market"),
+				    KeptColumns  = Table.SelectColumns(OnlyMarkets, {"Market", "Region", "SortOrder"}),
+				    RemovedDupes = Table.Distinct(KeptColumns, {"Market"}),
+				    // "Other ..." markets are residuals, a separate group helps to hide them in rankings
+				    AddedType    = Table.AddColumn(RemovedDupes, "MarketType", each
+				                     if Text.StartsWith([Market], "Other") or [Market] = "Stateless / other" or [Market] = "GCC 6 countries"
+				                     then "Group of countries" else "Country / territory", type text)
+				in
+				    AddedType
+
+	annotation PBI_ResultType = Table
+

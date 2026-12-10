@@ -1,0 +1,118 @@
+expression ProjectFolder = "C:\japan-tourism\" meta [IsParameterQuery = true, IsParameterQueryRequired = false, Type = type text]
+	lineageTag: d59304af-0e15-4e99-8583-58b98ba1348e
+
+	annotation PBI_ResultType = Text
+
+expression FirstYear = 2015 meta [IsParameterQuery = true, IsParameterQueryRequired = false, Type = type number]
+	lineageTag: a878dc43-4130-4c69-9b9f-8525f9249c72
+
+	annotation PBI_ResultType = Number
+
+expression LastYear =
+		let
+		    Источник = 2025 meta [IsParameterQuery = true, IsParameterQueryRequired = false, Type = type number]
+		in
+		    Источник
+	lineageTag: 8a40c1fe-57b2-4115-92e4-185827b35849
+
+	annotation PBI_ResultType = Number
+
+expression MarketMap =
+		// Query name: MarketMap   (staging - untick "Enable load")
+		// Our translation table: Japanese row label in the JNTO file -> English market name, region and row type.
+		// RowType: Market (a country or "Other ..."), RegionTotal (e.g. アジア計 = Asia total), GroupTotal (Middle East, Nordic), Total (総数).
+		let
+		    Source          = Csv.Document(File.Contents(ProjectFolder & "data\dim_market.csv"),
+		                                   [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+		    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+		    ChangedTypes    = Table.TransformColumnTypes(PromotedHeaders,
+		                        {{"LabelJP", type text}, {"Market", type text}, {"Region", type text},
+		                         {"RowType", type text}, {"SortOrder", Int64.Type}})
+		in
+		    ChangedTypes
+	lineageTag: 14e57d79-c176-4fa9-9c0d-6b841e872b0e
+
+	annotation PBI_ResultType = Table
+
+expression fnParseJntoSheet =
+		// Query name: fnParseJntoSheet   (a FUNCTION - written with AI help, see docs/AI_USE_LOG.md)
+		// Input : one year sheet of the JNTO Excel file + the year.
+		// Output: table LabelJP | Date | Arrivals  (one row per market and month).
+		// Why a function: the 11 year sheets have the same idea but a different layout:
+		//   - the header row ("1月", "伸率", "2月", ...) is not always on the same row,
+		//   - since 2020 sub-items (Israel, Turkey, GCC, Nordic countries) are in the 2nd column,
+		//   - "伸率" columns (growth %) and "累計" (year total) must be dropped.
+		let
+		    Источник = (Sheet as table, Year as number) as table =>
+		let
+		    Rows           = Table.ToRows(Sheet),
+		    // 1. find the header row = the first row that contains the text "1月" (January)
+		    HeaderIndex    = List.PositionOf(List.Transform(Rows, each List.Contains(_, "1月")), true),
+		    Skipped        = Table.Skip(Sheet, HeaderIndex),
+		    Promoted       = Table.PromoteHeaders(Skipped, [PromoteAllScalars = true]),
+		    ColNames       = Table.ColumnNames(Promoted),
+		    // 2. month columns are the ones that end with "月" ("1月" ... "12月"); this drops "伸率" and "累計"
+		    MonthCols      = List.Select(ColNames, each Text.EndsWith(_, "月")),
+		    // 3. label: 1st column, or the 2nd column for sub-items; remove full-width spaces (U+3000)
+		    AddedLabel     = Table.AddColumn(Promoted, "LabelJP", each
+		                       let a   = Record.Field(_, ColNames{0}),
+		                           b   = Record.Field(_, ColNames{1}),
+		                           raw = if a <> null then a else if b is text then b else null
+		                       in  if raw = null then null else Text.Trim(Text.Replace(Text.From(raw), "#(3000)", "")),
+		                       type text),
+		    RemovedNoLabel = Table.SelectRows(AddedLabel, each [LabelJP] <> null and [LabelJP] <> ""),
+		    KeptColumns    = Table.SelectColumns(RemovedNoLabel, {"LabelJP"} & MonthCols),
+		    // 4. unpivot the 12 month columns into rows (also removes empty cells)
+		    Unpivoted      = Table.UnpivotOtherColumns(KeptColumns, {"LabelJP"}, "MonthJP", "Arrivals"),
+		    // 5. keep numbers only (notes at the bottom of the sheet are text)
+		    OnlyNumbers    = Table.SelectRows(Unpivoted, each [Arrivals] is number),
+		    AddedDate      = Table.AddColumn(OnlyNumbers, "Date",
+		                       each #date(Year, Number.From(Text.BeforeDelimiter([MonthJP], "月")), 1), type date),
+		    Result         = Table.SelectColumns(AddedDate, {"LabelJP", "Date", "Arrivals"})
+		in
+		    Result
+		in
+		    Источник
+	lineageTag: d89f78e7-6648-4aa3-9742-1a7c7518a26a
+
+	annotation PBI_ResultType = Function
+
+expression JntoRaw =
+		// Query name: JntoRaw   (staging - untick "Enable load")
+		// Source 1: JNTO (Japan National Tourism Organization), "Visitor arrivals by nationality and month".
+		//   Page: https://www.jnto.go.jp/statistics/data/visitors-statistics/  (file 国籍/月別 訪日外客数（2003年～2026年）.xlsx)
+		//   JNTO changes the file name every month, so we save the downloaded file in data\raw\ under a fixed name.
+		let
+		    Source       = Excel.Workbook(File.Contents(ProjectFolder & "data\raw\jnto_visitor_arrivals_2003_2026.xlsx"), null, true),
+		    // 1. keep only the sheets named 2015 ... 2025
+		    YearNames    = List.Transform({Number.From(FirstYear)..Number.From(LastYear)}, Text.From),
+		    YearSheets   = Table.SelectRows(Source, each [Kind] = "Sheet" and List.Contains(YearNames, [Name])),
+		    AddedYear    = Table.AddColumn(YearSheets, "Year", each Number.From([Name]), Int64.Type),
+		    // 2. parse every sheet with our function and append the results
+		    Parsed       = Table.AddColumn(AddedYear, "Rows", each fnParseJntoSheet([Data], [Year])),
+		    Combined     = Table.Combine(Parsed[Rows]),
+		    // 3. translate the Japanese labels; inner join drops anything that is not in our map
+		    Mapped       = Table.NestedJoin(Combined, {"LabelJP"}, MarketMap, {"LabelJP"}, "Map", JoinKind.Inner),
+		    Expanded     = Table.ExpandTableColumn(Mapped, "Map", {"Market", "Region", "RowType"}),
+		    ChangedTypes = Table.TransformColumnTypes(Expanded, {{"Arrivals", Int64.Type}, {"Date", type date}})
+		in
+		    ChangedTypes
+	lineageTag: a9c53ab1-dfcd-4cea-839e-0f210df2cc07
+
+	annotation PBI_ResultType = Table
+
+expression QA_TotalCheck =
+		// Query name: QA_TotalCheck   (untick "Enable load") - quality check, must return 0 rows
+		// Compares the sum of all markets with JNTO's own total (総数) for every month.
+		let
+		    JntoTotal  = Table.SelectRows(JntoRaw, each [RowType] = "Total"),
+		    OurSum     = Table.Group(FactArrivals, {"Date"}, {{"OurTotal", each List.Sum([Arrivals]), type number}}),
+		    Joined     = Table.NestedJoin(JntoTotal, {"Date"}, OurSum, {"Date"}, "S", JoinKind.LeftOuter),
+		    Expanded   = Table.ExpandTableColumn(Joined, "S", {"OurTotal"}),
+		    Difference = Table.SelectRows(Expanded, each [OurTotal] <> [Arrivals])
+		in
+		    Difference
+	lineageTag: d50d8cad-e276-494e-b764-1eeb13ec4673
+
+	annotation PBI_ResultType = Table
+

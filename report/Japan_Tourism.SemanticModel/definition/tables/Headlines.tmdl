@@ -1,0 +1,121 @@
+table Headlines
+	lineageTag: 106af975-f4c2-4480-be2a-d236388231ee
+
+	measure 'Headlines count' = COUNTROWS ( Headlines )
+		formatString: 0
+		lineageTag: e01044ec-9496-445d-90b4-c6c6ab4537d0
+
+	measure 'Average sentiment' = AVERAGE ( Headlines[compound] )
+		formatString: 0.000
+		lineageTag: 945fc6fc-936c-4449-84a1-ed77cc0907ad
+
+	measure 'Share of negative headlines %' = DIVIDE ( CALCULATE ( [Headlines count], KEEPFILTERS ( Headlines[label] = "Negative" ) ), [Headlines count] )
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: fd0d91fc-9436-47ea-85f4-bfdc6360092e
+
+	measure 'Share of positive headlines %' = DIVIDE ( CALCULATE ( [Headlines count], KEEPFILTERS ( Headlines[label] = "Positive" ) ), [Headlines count] )
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 7bc02769-99e2-47a5-b71b-530e07b1fa74
+
+	column date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 63eeec5f-22f5-4c51-8cab-ef259fc09adf
+		summarizeBy: none
+		sourceColumn: date
+
+		variation Variation
+			isDefault
+			relationship: 5ea74a4f-11e4-4c9b-bd81-329655bf74c5
+			defaultHierarchy: LocalDateTable_89e853ba-6bbd-49c6-ae53-9d83dc571ff9.'Иерархия дат'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column source
+		dataType: string
+		lineageTag: 535b507e-76c3-4cb3-a454-dad27926e64a
+		summarizeBy: none
+		sourceColumn: source
+
+		annotation SummarizationSetBy = Automatic
+
+	column headline
+		dataType: string
+		lineageTag: 022b87d9-2b99-4abe-894a-f8a4bee13f06
+		summarizeBy: none
+		sourceColumn: headline
+
+		annotation SummarizationSetBy = Automatic
+
+	column link
+		dataType: string
+		lineageTag: 92ef98d2-81b2-4132-aed6-599833a299e6
+		summarizeBy: none
+		sourceColumn: link
+
+		annotation SummarizationSetBy = Automatic
+
+	column query
+		dataType: string
+		lineageTag: 12a20d84-9e85-4b03-9dc0-116c7f7a5e16
+		summarizeBy: none
+		sourceColumn: query
+
+		annotation SummarizationSetBy = Automatic
+
+	column compound
+		dataType: double
+		lineageTag: de50cdf9-cfcf-4271-a9c4-eace5e4ef039
+		summarizeBy: sum
+		sourceColumn: compound
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column label
+		dataType: string
+		lineageTag: 0214cb4f-925a-4971-8d67-4b8250d680ea
+		summarizeBy: none
+		sourceColumn: label
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 081aa49e-e6f2-4233-b0ea-af7728d748c2
+		summarizeBy: none
+		sourceColumn: Month
+
+		variation Variation
+			isDefault
+			relationship: 7fcb9ffa-e8b3-4883-a87a-bc838f63d836
+			defaultHierarchy: LocalDateTable_25f44ccb-947d-40ea-ab57-94528d0994d1.'Иерархия дат'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Headlines = m
+		mode: import
+		source =
+				// Query name: Headlines  (result of python/news_sentiment.py) - separate table, no relationship
+				let
+				    Source          = Csv.Document(File.Contents(ProjectFolder & "data\headlines_sentiment.csv"),
+				                                   [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    ChangedTypes    = Table.TransformColumnTypes(PromotedHeaders,
+				                        {{"date", type date}, {"source", type text}, {"headline", type text}, {"link", type text},
+				                         {"query", type text}, {"compound", type number}, {"label", type text}}, "en-US"),
+				    RemovedErrors   = Table.RemoveRowsWithErrors(ChangedTypes, {"date", "compound"}),
+				    AddedMonth      = Table.AddColumn(RemovedErrors, "Month", each Date.StartOfMonth([date]), type date)
+				in
+				    AddedMonth
+				// Option B (scoring inside Power Query): load data\headlines_raw.csv, then Transform -> Run Python script
+				// and paste python/powerquery_sentiment.py (needs: pip install pandas vaderSentiment).
+
+	annotation PBI_ResultType = Table
+

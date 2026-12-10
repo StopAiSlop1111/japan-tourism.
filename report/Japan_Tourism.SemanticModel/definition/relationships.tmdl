@@ -1,0 +1,22 @@
+relationship 5ea74a4f-11e4-4c9b-bd81-329655bf74c5
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Headlines.date
+	toColumn: LocalDateTable_89e853ba-6bbd-49c6-ae53-9d83dc571ff9.Date
+
+relationship 7fcb9ffa-e8b3-4883-a87a-bc838f63d836
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Headlines.Month
+	toColumn: LocalDateTable_25f44ccb-947d-40ea-ab57-94528d0994d1.Date
+
+relationship 50035c70-03db-9fa1-a6e6-b5a839739f1d
+	fromColumn: FactArrivals.Date
+	toColumn: DimDate.Date
+
+relationship bf9e5a5b-ee33-eb92-c0d7-fae1f255b660
+	fromColumn: FactFX.Date
+	toColumn: DimDate.Date
+
+relationship 17a9ad9c-13f4-2a64-573c-42c59e501339
+	fromColumn: FactArrivals.Market
+	toColumn: DimMarket.Market
+
