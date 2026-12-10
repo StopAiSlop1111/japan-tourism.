@@ -1,0 +1,120 @@
+// ===== Measures =====
+// Home -> Enter data -> table "_Measures" -> Load. Then select _Measures -> New measure -> paste ONE measure.
+// The format string is in the comment above each measure.
+
+// ---------- Base ----------
+
+// Format: #,0
+Arrivals =
+SUM ( FactArrivals[Arrivals] )
+
+// Average arrivals per month in the selected period (useful when a slicer selects several years).
+// Format: #,0
+Arrivals per month =
+AVERAGEX ( VALUES ( DimDate[YearMonth] ), [Arrivals] )
+
+// Format: #,0
+Arrivals YTD =
+TOTALYTD ( [Arrivals], DimDate[Date] )
+
+// ---------- Year-over-year (time intelligence works because DimDate is a marked date table) ----------
+
+// Format: #,0
+Arrivals previous year =
+CALCULATE ( [Arrivals], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+
+// Format: +0.0%;-0.0%;0.0%
+Arrivals YoY % =
+VAR Prev = [Arrivals previous year]
+RETURN
+    IF ( NOT ISBLANK ( Prev ), DIVIDE ( [Arrivals] - Prev, Prev ) )
+
+// ---------- CALCULATE: comparison with the record pre-COVID year 2019 ----------
+
+// Same months of 2019: REMOVEFILTERS removes the selected years, then we keep the same month numbers.
+// Example: context = Jan-Dec 2025 -> Jan-Dec 2019; context = April 2025 -> April 2019.
+// Format: #,0
+Arrivals same period 2019 =
+CALCULATE (
+    [Arrivals],
+    REMOVEFILTERS ( DimDate ),
+    DimDate[Year] = 2019,
+    VALUES ( DimDate[MonthNo] )
+)
+
+// 100% = the 2019 level. 2025 total = 133.9%.
+// Format: 0.0%
+Recovery vs 2019 % =
+DIVIDE ( [Arrivals], [Arrivals same period 2019] )
+
+// ---------- DIVIDE: shares ----------
+
+// Share of the selected market(s) in all arrivals of the selected period.
+// Format: 0.0%
+Market share % =
+DIVIDE ( [Arrivals], CALCULATE ( [Arrivals], REMOVEFILTERS ( DimMarket ) ) )
+
+// Format: 0.0%
+Asia share % =
+DIVIDE ( CALCULATE ( [Arrivals], DimMarket[Region] = "Asia" ), CALCULATE ( [Arrivals], REMOVEFILTERS ( DimMarket ) ) )
+
+// ---------- RANKX ----------
+
+// 1 = the biggest source market among the markets visible after slicers.
+// Format: 0
+Market rank =
+IF (
+    HASONEVALUE ( DimMarket[Market] ),
+    RANKX ( ALLSELECTED ( DimMarket[Market] ), [Arrivals], , DESC, DENSE )
+)
+
+// Rank by growth vs 2019 (only markets with at least 100,000 visitors in 2019, to avoid tiny bases).
+// Format: 0
+Growth rank vs 2019 =
+IF (
+    HASONEVALUE ( DimMarket[Market] ) && [Arrivals same period 2019] >= 100000,
+    RANKX (
+        FILTER ( ALLSELECTED ( DimMarket[Market] ), [Arrivals same period 2019] >= 100000 ),
+        [Recovery vs 2019 %], , DESC, DENSE
+    )
+)
+
+// ---------- Exchange rate (FactFX) ----------
+
+// Format: 0.0
+Avg JPY per USD =
+AVERAGE ( FactFX[JPY_per_USD] )
+
+// How much weaker the yen is than in 2019 (positive = more yen per dollar = Japan cheaper for tourists).
+// Format: +0.0%;-0.0%;0.0%
+Yen weaker vs 2019 % =
+DIVIDE (
+    [Avg JPY per USD],
+    CALCULATE ( [Avg JPY per USD], REMOVEFILTERS ( DimDate ), DimDate[Year] = 2019 )
+) - 1
+
+// ---------- Titles that state the finding ----------
+// Visual -> Format -> Title -> fx -> Field value -> this measure.
+Title arrivals =
+VAR y = MAX ( DimDate[Year] )
+RETURN
+    y & ": " & FORMAT ( CALCULATE ( [Arrivals], DimDate[Year] = y ) / 1000000, "0.0" ) & " million visitors, "
+        & FORMAT ( CALCULATE ( [Recovery vs 2019 %], DimDate[Year] = y ), "0%" ) & " of the 2019 level"
+
+// ---------- Python sentiment results (table Headlines) ----------
+
+// Format: 0
+Headlines count =
+COUNTROWS ( Headlines )
+
+// Format: +0.000;-0.000;0.000
+Average sentiment =
+AVERAGE ( Headlines[compound] )
+
+// Format: 0.0%
+Share of negative headlines % =
+DIVIDE ( CALCULATE ( [Headlines count], KEEPFILTERS ( Headlines[label] = "Negative" ) ), [Headlines count] )
+
+// Format: 0.0%
+Share of positive headlines % =
+DIVIDE ( CALCULATE ( [Headlines count], KEEPFILTERS ( Headlines[label] = "Positive" ) ), [Headlines count] )

@@ -1,0 +1,29 @@
+// ===== Calculated table: DimDate =====
+// Modeling -> New table -> paste. Then: Table tools -> Mark as date table -> column Date.
+// CALENDAR makes one row per day; our facts use the 1st day of each month, which is enough
+// for SAMEPERIODLASTYEAR / TOTALYTD to work.
+DimDate =
+ADDCOLUMNS (
+    CALENDAR ( DATE ( 2015, 1, 1 ), DATE ( 2025, 12, 31 ) ),
+    "Year", YEAR ( [Date] ),
+    "MonthNo", MONTH ( [Date] ),
+    "Month", FORMAT ( [Date], "MMM" ),
+    "YearMonth", FORMAT ( [Date], "YYYY-MM" ),
+    "Quarter", "Q" & QUARTER ( [Date] ),
+    "Period",
+        SWITCH (
+            TRUE (),
+            YEAR ( [Date] ) <= 2019, "1 Pre-COVID 2015-2019",
+            YEAR ( [Date] ) <= 2022, "2 COVID 2020-2022",
+            "3 Recovery 2023-2025"
+        ),
+    "Season",
+        SWITCH (
+            MONTH ( [Date] ),
+            3, "Spring (Mar-May)", 4, "Spring (Mar-May)", 5, "Spring (Mar-May)",
+            6, "Summer (Jun-Aug)", 7, "Summer (Jun-Aug)", 8, "Summer (Jun-Aug)",
+            9, "Autumn (Sep-Nov)", 10, "Autumn (Sep-Nov)", 11, "Autumn (Sep-Nov)",
+            "Winter (Dec-Feb)"
+        )
+)
+// After creating: select column Month -> Column tools -> Sort by column -> MonthNo.

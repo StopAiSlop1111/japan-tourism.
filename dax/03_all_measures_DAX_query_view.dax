@@ -1,0 +1,53 @@
+// All 18 measures in one go: Power BI -> left bar -> "DAX query view" (4th icon) -> paste -> Run (F5)
+// -> then "Update model with changes" ("Обновить модель с изменениями"). Same formulas as 02_measures.dax.
+// NOTE: measure [Arrivals] lives in DimDate, because a measure cannot have the same name as the column FactArrivals[Arrivals] in its own table (the first AI draft put it in FactArrivals -> only 17 of 18 measures could be saved).
+DEFINE
+    MEASURE DimDate[Arrivals] = SUM ( FactArrivals[Arrivals] )
+    MEASURE FactArrivals[Arrivals per month] = AVERAGEX ( VALUES ( DimDate[YearMonth] ), [Arrivals] )
+    MEASURE FactArrivals[Arrivals YTD] = TOTALYTD ( [Arrivals], DimDate[Date] )
+    MEASURE FactArrivals[Arrivals previous year] = CALCULATE ( [Arrivals], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+    MEASURE FactArrivals[Arrivals YoY %] =
+        VAR Prev = [Arrivals previous year]
+        RETURN IF ( NOT ISBLANK ( Prev ), DIVIDE ( [Arrivals] - Prev, Prev ) )
+    MEASURE FactArrivals[Arrivals same period 2019] =
+        CALCULATE ( [Arrivals], REMOVEFILTERS ( DimDate ), DimDate[Year] = 2019, VALUES ( DimDate[MonthNo] ) )
+    MEASURE FactArrivals[Recovery vs 2019 %] = DIVIDE ( [Arrivals], [Arrivals same period 2019] )
+    MEASURE FactArrivals[Market share %] =
+        DIVIDE ( [Arrivals], CALCULATE ( [Arrivals], REMOVEFILTERS ( DimMarket ) ) )
+    MEASURE FactArrivals[Asia share %] =
+        DIVIDE ( CALCULATE ( [Arrivals], DimMarket[Region] = "Asia" ), CALCULATE ( [Arrivals], REMOVEFILTERS ( DimMarket ) ) )
+    MEASURE FactArrivals[Market rank] =
+        IF ( HASONEVALUE ( DimMarket[Market] ), RANKX ( ALLSELECTED ( DimMarket[Market] ), [Arrivals], , DESC, DENSE ) )
+    MEASURE FactArrivals[Growth rank vs 2019] =
+        IF (
+            HASONEVALUE ( DimMarket[Market] ) && [Arrivals same period 2019] >= 100000,
+            RANKX (
+                FILTER ( ALLSELECTED ( DimMarket[Market] ), [Arrivals same period 2019] >= 100000 ),
+                [Recovery vs 2019 %], , DESC, DENSE
+            )
+        )
+    MEASURE FactArrivals[Title arrivals] =
+        VAR y = MAX ( DimDate[Year] )
+        RETURN
+            y & ": " & FORMAT ( CALCULATE ( [Arrivals], DimDate[Year] = y ) / 1000000, "0.0" ) & " million visitors, "
+                & FORMAT ( CALCULATE ( [Recovery vs 2019 %], DimDate[Year] = y ), "0%" ) & " of the 2019 level"
+    MEASURE FactFX[Avg JPY per USD] = AVERAGE ( FactFX[JPY_per_USD] )
+    MEASURE FactFX[Yen weaker vs 2019 %] =
+        DIVIDE ( [Avg JPY per USD], CALCULATE ( [Avg JPY per USD], REMOVEFILTERS ( DimDate ), DimDate[Year] = 2019 ) ) - 1
+    MEASURE Headlines[Headlines count] = COUNTROWS ( Headlines )
+    MEASURE Headlines[Average sentiment] = AVERAGE ( Headlines[compound] )
+    MEASURE Headlines[Share of negative headlines %] =
+        DIVIDE ( CALCULATE ( [Headlines count], KEEPFILTERS ( Headlines[label] = "Negative" ) ), [Headlines count] )
+    MEASURE Headlines[Share of positive headlines %] =
+        DIVIDE ( CALCULATE ( [Headlines count], KEEPFILTERS ( Headlines[label] = "Positive" ) ), [Headlines count] )
+
+// Control check: must show 2025 = 42,683,301 and Recovery = 1.339 (133.9%)
+EVALUATE
+SUMMARIZECOLUMNS (
+    DimDate[Year],
+    "Arrivals", [Arrivals],
+    "Recovery vs 2019", [Recovery vs 2019 %],
+    "YoY", [Arrivals YoY %],
+    "Avg JPY per USD", [Avg JPY per USD]
+)
+ORDER BY DimDate[Year]
