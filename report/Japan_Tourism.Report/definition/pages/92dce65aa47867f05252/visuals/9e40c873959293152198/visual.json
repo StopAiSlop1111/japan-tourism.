@@ -1,0 +1,80 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "9e40c873959293152198",
+  "position": {
+    "x": 11.111111111111111,
+    "y": 113.33333333333333,
+    "z": 3000,
+    "height": 215.55555555555554,
+    "width": 1888.8888888888889,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimDate"
+                    }
+                  },
+                  "Property": "Arrivals"
+                }
+              },
+              "queryRef": "DimDate.Arrivals",
+              "nativeQueryRef": "Arrivals"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FactArrivals"
+                    }
+                  },
+                  "Property": "Arrivals YoY %"
+                }
+              },
+              "queryRef": "FactArrivals.Arrivals YoY %",
+              "nativeQueryRef": "Arrivals YoY %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FactArrivals"
+                    }
+                  },
+                  "Property": "Recovery vs 2019 %"
+                }
+              },
+              "queryRef": "FactArrivals.Recovery vs 2019 %",
+              "nativeQueryRef": "Recovery vs 2019 %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FactFX"
+                    }
+                  },
+                  "Property": "Avg JPY per USD"
+                }
+              },
+              "queryRef": "FactFX.Avg JPY per USD",
+              "nativeQueryRef": "Avg JPY per USD"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

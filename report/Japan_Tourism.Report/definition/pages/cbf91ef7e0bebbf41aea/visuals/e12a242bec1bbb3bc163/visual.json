@@ -1,0 +1,80 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "e12a242bec1bbb3bc163",
+  "position": {
+    "x": 10.629921259842519,
+    "y": 0,
+    "z": 0,
+    "height": 280.62992125984249,
+    "width": 1909.1338582677165,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Headlines"
+                    }
+                  },
+                  "Property": "Headlines count"
+                }
+              },
+              "queryRef": "Headlines.Headlines count",
+              "nativeQueryRef": "Headlines count"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Headlines"
+                    }
+                  },
+                  "Property": "Average sentiment"
+                }
+              },
+              "queryRef": "Headlines.Average sentiment",
+              "nativeQueryRef": "Average sentiment"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Headlines"
+                    }
+                  },
+                  "Property": "Share of positive headlines %"
+                }
+              },
+              "queryRef": "Headlines.Share of positive headlines %",
+              "nativeQueryRef": "Share of positive headlines %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Headlines"
+                    }
+                  },
+                  "Property": "Share of negative headlines %"
+                }
+              },
+              "queryRef": "Headlines.Share of negative headlines %",
+              "nativeQueryRef": "Share of negative headlines %"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

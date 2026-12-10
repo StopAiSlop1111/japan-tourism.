@@ -1,0 +1,211 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "0194732b8942e7b72330",
+  "position": {
+    "x": 0,
+    "y": 680.31496062992119,
+    "z": 4000,
+    "height": 399.68503937007875,
+    "width": 1919.7637795275591,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Headlines"
+                    }
+                  },
+                  "Property": "date"
+                }
+              },
+              "queryRef": "Headlines.date",
+              "nativeQueryRef": "date"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Headlines"
+                    }
+                  },
+                  "Property": "source"
+                }
+              },
+              "queryRef": "Headlines.source",
+              "nativeQueryRef": "source"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Headlines"
+                    }
+                  },
+                  "Property": "headline"
+                }
+              },
+              "queryRef": "Headlines.headline",
+              "nativeQueryRef": "headline"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Headlines"
+                    }
+                  },
+                  "Property": "query"
+                }
+              },
+              "queryRef": "Headlines.query",
+              "nativeQueryRef": "query"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Headlines"
+                    }
+                  },
+                  "Property": "compound"
+                }
+              },
+              "queryRef": "Sum(Headlines.compound)",
+              "nativeQueryRef": "compound"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Headlines"
+                    }
+                  },
+                  "Property": "label"
+                }
+              },
+              "queryRef": "Headlines.label",
+              "nativeQueryRef": "label"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Headlines"
+                  }
+                },
+                "Property": "compound"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "267.954598035143D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Headlines.label"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "606.4094815561423D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Headlines.headline"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "235.3216229574682D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Sum(Headlines.compound)"
+          }
+        }
+      ],
+      "columnHeaders": [
+        {
+          "properties": {}
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'545 headlines scored by Python (VADER): click a tone to read the headlines behind it'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

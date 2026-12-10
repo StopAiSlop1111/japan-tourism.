@@ -1,0 +1,55 @@
+LabelJP,Market,Region,RowType,SortOrder
+総数,All markets,All,Total,0
+アジア計,Asia total,Asia,RegionTotal,100
+韓国,South Korea,Asia,Market,101
+中国,China,Asia,Market,102
+台湾,Taiwan,Asia,Market,103
+香港,Hong Kong,Asia,Market,104
+マカオ,Macao,Asia,Market,105
+モンゴル,Mongolia,Asia,Market,106
+タイ,Thailand,Asia,Market,107
+シンガポール,Singapore,Asia,Market,108
+マレーシア,Malaysia,Asia,Market,109
+インドネシア,Indonesia,Asia,Market,110
+フィリピン,Philippines,Asia,Market,111
+ベトナム,Vietnam,Asia,Market,112
+インド,India,Asia,Market,113
+中東地域,Middle East total,Asia,GroupTotal,114
+イスラエル,Israel,Asia,Market,115
+トルコ,Turkey,Asia,Market,116
+GCC6か国,GCC 6 countries,Asia,Market,117
+その他アジア,Other Asia,Asia,Market,199
+ヨーロッパ計,Europe total,Europe,RegionTotal,200
+英国,United Kingdom,Europe,Market,201
+フランス,France,Europe,Market,202
+ドイツ,Germany,Europe,Market,203
+イタリア,Italy,Europe,Market,204
+スペイン,Spain,Europe,Market,205
+ロシア,Russia,Europe,Market,206
+北欧地域,Nordic total,Europe,GroupTotal,207
+スウェーデン,Sweden,Europe,Market,208
+デンマーク,Denmark,Europe,Market,209
+ノルウェー,Norway,Europe,Market,210
+フィンランド,Finland,Europe,Market,211
+オランダ,Netherlands,Europe,Market,212
+スイス,Switzerland,Europe,Market,213
+ベルギー,Belgium,Europe,Market,214
+ポーランド,Poland,Europe,Market,215
+オーストリア,Austria,Europe,Market,216
+ポルトガル,Portugal,Europe,Market,217
+アイルランド,Ireland,Europe,Market,218
+その他ヨーロッパ,Other Europe,Europe,Market,299
+アフリカ計,Africa,Africa,Market,300
+北アメリカ計,North America total,North America,RegionTotal,400
+米国,United States,North America,Market,401
+カナダ,Canada,North America,Market,402
+メキシコ,Mexico,North America,Market,403
+その他北アメリカ,Other North America,North America,Market,499
+南アメリカ計,South America total,South America,RegionTotal,500
+ブラジル,Brazil,South America,Market,501
+その他南アメリカ,Other South America,South America,Market,599
+オセアニア計,Oceania total,Oceania,RegionTotal,600
+豪州,Australia,Oceania,Market,601
+ニュージーランド,New Zealand,Oceania,Market,602
+その他オセアニア,Other Oceania,Oceania,Market,699
+無国籍・その他,Stateless / other,Other,Market,900
